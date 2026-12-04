@@ -61,7 +61,6 @@ ignore = [
   "missing-trailing-comma",
   "single-line-implicit-string-concatenation",
 ]
-per-file-ignores."noxfile.py" = [ "ANN" ]
 per-file-ignores."tests/*" = [ "ANN", "assert" ]
 unfixable = [
   "commented-out-code",
