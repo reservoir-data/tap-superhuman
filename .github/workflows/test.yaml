@@ -24,12 +24,6 @@ jobs:
     with:
       pre-commit: true
       lint-args: -m check
-      runtime-paths: |
-        tap_superhuman/**
-        tests/**
-        pyproject.toml
-        uv.lock
-        .github/workflows/**
     secrets:
       test-env: |
         TAP_SUPERHUMAN_AUTH_TOKEN=${{ secrets.TAP_CODA_AUTH_TOKEN }}
