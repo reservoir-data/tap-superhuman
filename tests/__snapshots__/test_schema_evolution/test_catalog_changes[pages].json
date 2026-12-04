@@ -51,6 +51,15 @@
     {
       "breadcrumb": [
         "properties",
+        "sectionId"
+      ],
+      "metadata": {
+        "inclusion": "available"
+      }
+    },
+    {
+      "breadcrumb": [
+        "properties",
         "subtitle"
       ],
       "metadata": {
@@ -773,6 +782,13 @@
         ],
         "type": [
           "object",
+          "null"
+        ]
+      },
+      "sectionId": {
+        "description": "ID of the page section. Included when `includeSectionIds` is `true` in `listPages`.",
+        "type": [
+          "string",
           "null"
         ]
       },

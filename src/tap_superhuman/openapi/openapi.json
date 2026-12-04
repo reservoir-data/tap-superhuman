@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "1.6.0",
+    "version": "1.7.0",
     "title": "Superhuman Docs API",
     "license": {
       "name": "Superhuman Developer Terms",
@@ -43,6 +43,10 @@
     {
       "name": "Columns",
       "description": "While columns in Superhuman Docs have user-friendly names, they also have immutable IDs that are used when reading and writing rows. These endpoints let you query the columns in a table and get basic information about them.\n"
+    },
+    {
+      "name": "Comments",
+      "description": "Comments on pages and rows in a doc. At this time, this API lets you list and read comments.\n"
     },
     {
       "name": "Controls",
@@ -112,6 +116,7 @@
       "name": "Doc Structure",
       "tags": [
         "Pages",
+        "Comments",
         "Automations"
       ]
     },
@@ -202,7 +207,8 @@
             "in": "query",
             "description": "Show only docs owned by the user.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-no-default": true
             }
           },
           {
@@ -210,7 +216,8 @@
             "in": "query",
             "description": "Show only published docs.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-no-default": true
             }
           },
           {
@@ -229,7 +236,8 @@
             "in": "query",
             "description": "If true, returns docs that are starred. If false, returns docs that are not starred.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-no-default": true
             }
           },
           {
@@ -237,7 +245,8 @@
             "in": "query",
             "description": "Show only docs visible within the gallery.",
             "schema": {
-              "type": "boolean"
+              "type": "boolean",
+              "x-no-default": true
             }
           },
           {
@@ -257,7 +266,24 @@
             }
           },
           {
-            "$ref": "#/components/parameters/limit"
+            "name": "minimumAccess",
+            "in": "query",
+            "description": "Show only docs where the user has at least this access. Uses the same access values as doc permissions (`readonly`, `comment`, `write`). `write` includes both editors and managers.\n",
+            "schema": {
+              "$ref": "#/components/schemas/AccessTypeNotNone"
+            }
+          },
+          {
+            "name": "limit",
+            "description": "Maximum number of results to return in this query.",
+            "in": "query",
+            "example": 10,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
           },
           {
             "$ref": "#/components/parameters/pageToken"
@@ -273,6 +299,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedError"
@@ -1099,6 +1128,16 @@
           },
           {
             "$ref": "#/components/parameters/pageToken"
+          },
+          {
+            "name": "includeSectionIds",
+            "in": "query",
+            "required": false,
+            "description": "Whether to include section IDs in the page results. Use these IDs when filtering page comments.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -6596,6 +6635,15 @@
             "schema": {
               "$ref": "#/components/schemas/IngestionPackReleaseChannel"
             }
+          },
+          {
+            "name": "includeViewerPackRelationship",
+            "in": "query",
+            "description": "Include the requesting viewer's relationship to the Pack creator. Defaults to false.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -6707,172 +6755,10 @@
           },
           {
             "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
+            "description": "Plain-text search over the log message, error message and formula name.\n",
             "in": "query",
             "required": false,
-            "example": "context.doc_id:\"fleHfrkw3L\" AND event.action:\"FormulaRequest\"",
-            "schema": {
-              "type": "string",
-              "x-allow-empty": true
-            }
-          },
-          {
-            "name": "requestIds",
-            "description": "Only return logs matching provided request IDs.",
-            "in": "query",
-            "explode": false,
-            "example": "416faabf,4127faag",
-            "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Pack logs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PackLogsList"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequestWithValidationErrors"
-          },
-          "401": {
-            "$ref": "#/components/responses/UnauthorizedError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ForbiddenError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFoundError"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequestsError"
-          }
-        }
-      }
-    },
-    "/packs/{packId}/tenantId/{tenantId}/rootIngestionId/{rootIngestionId}/logs": {
-      "get": {
-        "summary": "Retrieve the logs of a Ingestion.",
-        "description": "Retrieve the logs of a Ingestion for debugging purpose.",
-        "operationId": "listIngestionLogs",
-        "tags": [
-          "Packs"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/packId"
-          },
-          {
-            "name": "limit",
-            "description": "Maximum number of results to return in this query.",
-            "in": "query",
-            "example": 10,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 25,
-              "maximum": 100
-            }
-          },
-          {
-            "$ref": "#/components/parameters/pageToken"
-          },
-          {
-            "$ref": "#/components/parameters/tenantId"
-          },
-          {
-            "$ref": "#/components/parameters/rootIngestionId"
-          },
-          {
-            "name": "logTypes",
-            "description": "Only return logs of the given types.",
-            "in": "query",
-            "explode": false,
-            "example": "fetcher,custom",
-            "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/PackLogType"
-              }
-            }
-          },
-          {
-            "name": "ingestionExecutionId",
-            "description": "ID of the ingestion execution.",
-            "in": "query",
-            "required": false,
-            "example": "a4e293c4-4a85-45a4-b2ba-7f305cba2703",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "beforeTimestamp",
-            "description": "Only return logs before the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "afterTimestamp",
-            "description": "Only return logs after the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "ingestionStatus",
-            "description": "Only fetch logs with the given ingestion status. This only works in combination with the onlyExecutionCompletions parameter.\n",
-            "in": "query",
-            "schema": {
-              "$ref": "#/components/schemas/IngestionStatus"
-            }
-          },
-          {
-            "name": "onlyExecutionCompletions",
-            "description": "Only fetch logs that represent the completion of a child execution.",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "order",
-            "description": "Specifies if the logs will be returned in time desc or asc. Default is desc.\n",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            }
-          },
-          {
-            "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
-            "in": "query",
-            "required": false,
-            "example": "context.doc_id:\"fleHfrkw3L\" AND event.action:\"FormulaRequest\"",
+            "example": "rate limit",
             "schema": {
               "type": "string",
               "x-allow-empty": true
@@ -6988,122 +6874,10 @@
           },
           {
             "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
+            "description": "Plain-text search over the log message, error message and formula name.\n",
             "in": "query",
             "required": false,
-            "example": "context.doc_id:\"fleHfrkw3L\" AND event.action:\"FormulaRequest\"",
-            "schema": {
-              "type": "string",
-              "x-allow-empty": true
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Grouped Pack logs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupedPackLogsList"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequestWithValidationErrors"
-          },
-          "401": {
-            "$ref": "#/components/responses/UnauthorizedError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ForbiddenError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFoundError"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequestsError"
-          }
-        }
-      }
-    },
-    "/packs/{packId}/tenantId/{tenantId}/rootIngestionId/{rootIngestionId}/groupedLogs": {
-      "get": {
-        "summary": "Retrieve the grouped logs of a Pack for a specific ingestionExecutionId.",
-        "description": "Retrieve the grouped logs of a Pack for debugging purpose.\n",
-        "operationId": "listGroupedIngestionLogs",
-        "tags": [
-          "Packs"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/packId"
-          },
-          {
-            "name": "limit",
-            "description": "Maximum number of results to return in this query.",
-            "in": "query",
-            "example": 10,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 25,
-              "maximum": 100
-            }
-          },
-          {
-            "$ref": "#/components/parameters/pageToken"
-          },
-          {
-            "$ref": "#/components/parameters/tenantId"
-          },
-          {
-            "$ref": "#/components/parameters/rootIngestionId"
-          },
-          {
-            "$ref": "#/components/parameters/ingestionExecutionId"
-          },
-          {
-            "name": "beforeTimestamp",
-            "description": "Only return logs before the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "afterTimestamp",
-            "description": "Only return logs after the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "name": "order",
-            "description": "Specifies if the logs will be returned in time desc or asc. Default is desc.\n",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            }
-          },
-          {
-            "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
-            "in": "query",
-            "required": false,
-            "example": "context.doc_id:\"fleHfrkw3L\" AND event.action:\"FormulaRequest\"",
+            "example": "rate limit",
             "schema": {
               "type": "string",
               "x-allow-empty": true
@@ -7645,10 +7419,10 @@
           },
           {
             "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
+            "description": "Plain-text search over the log message, error message and formula name.\n",
             "in": "query",
             "required": false,
-            "example": "trace.id:\"a4e293c4-4a85-45a4-b2ba-7f305cba2703\" AND event.action:\"FormulaRequest\"",
+            "example": "rate limit",
             "schema": {
               "type": "string",
               "x-allow-empty": true
@@ -7702,21 +7476,13 @@
         "summary": "Retrieve the logs of an agent instance.",
         "description": "Retrieve the logs of an agent instance for debugging purpose.",
         "operationId": "listAgentLogs",
+        "x-shared-query": "PackLogListQuery",
         "tags": [
           "Packs"
         ],
         "parameters": [
           {
-            "name": "limit",
-            "description": "Maximum number of results to return in this query.",
-            "in": "query",
-            "example": 10,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 25,
-              "maximum": 100
-            }
+            "$ref": "#/components/parameters/packLogLimit"
           },
           {
             "$ref": "#/components/parameters/pageToken"
@@ -7752,46 +7518,20 @@
             }
           },
           {
-            "name": "beforeTimestamp",
-            "description": "Only return logs before the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+            "$ref": "#/components/parameters/packLogBeforeTimestamp"
           },
           {
-            "name": "afterTimestamp",
-            "description": "Only return logs after the given time (non-inclusive).\n",
-            "in": "query",
-            "required": false,
-            "example": "2018-04-11T00:18:57.946Z",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+            "$ref": "#/components/parameters/packLogAfterTimestamp"
           },
           {
-            "name": "order",
-            "description": "Specifies if the logs will be returned in time desc or asc. Default is desc.\n",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            }
+            "$ref": "#/components/parameters/packLogOrder"
           },
           {
             "name": "q",
-            "description": "A search query that follows Lucene syntax.\n",
+            "description": "Plain-text search over the log message, error message and formula name.\n",
             "in": "query",
             "required": false,
-            "example": "trace.id:\"a4e293c4-4a85-45a4-b2ba-7f305cba2703\" AND event.action:\"FormulaRequest\"",
+            "example": "rate limit",
             "schema": {
               "type": "string",
               "x-allow-empty": true
@@ -7814,6 +7554,78 @@
         "responses": {
           "200": {
             "description": "Pack logs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackLogsList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestWithValidationErrors"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          }
+        }
+      }
+    },
+    "/go/tenants/{tenantId}/agentInstances/{agentInstanceId}/assistEvaluationLogs": {
+      "get": {
+        "summary": "List Assist trigger evaluations for an agent instance.",
+        "description": "Lists every Assist trigger evaluation published for one agent instance, newest first. Each evaluation is included, including one that never started a session.\n",
+        "operationId": "listAssistEvaluationLogs",
+        "x-shared-query": "PackLogListQuery",
+        "tags": [
+          "Packs"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/packLogLimit"
+          },
+          {
+            "$ref": "#/components/parameters/pageToken"
+          },
+          {
+            "$ref": "#/components/parameters/tenantId"
+          },
+          {
+            "$ref": "#/components/parameters/agentInstanceId"
+          },
+          {
+            "$ref": "#/components/parameters/packLogBeforeTimestamp"
+          },
+          {
+            "$ref": "#/components/parameters/packLogAfterTimestamp"
+          },
+          {
+            "$ref": "#/components/parameters/packLogOrder"
+          },
+          {
+            "name": "q",
+            "description": "A search query that follows Lucene syntax.\n",
+            "in": "query",
+            "required": false,
+            "example": "context.additional_metadata.outcome:\"fail\"",
+            "schema": {
+              "type": "string",
+              "x-allow-empty": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assist trigger evaluations.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7917,6 +7729,7 @@
           "aclPermissions",
           "aclSettings",
           "agentPackLog",
+          "agentRun",
           "analyticsLastUpdated",
           "apiLink",
           "automation",
@@ -7970,6 +7783,7 @@
           "AclPermissions",
           "AclSettings",
           "AgentPackLog",
+          "AgentRun",
           "AnalyticsLastUpdated",
           "ApiLink",
           "Automation",
@@ -9846,6 +9660,11 @@
             "description": "Name of the page.",
             "example": "Launch Status"
           },
+          "sectionId": {
+            "type": "string",
+            "description": "ID of the page section. Included when `includeSectionIds` is `true` in `listPages`.",
+            "example": "section-IjkLmnO"
+          },
           "subtitle": {
             "type": "string",
             "description": "Subtitle of the page.",
@@ -10231,6 +10050,293 @@
           }
         ]
       },
+      "CommentState": {
+        "x-schema-name": "CommentState",
+        "description": "Whether a comment is open or has been resolved.",
+        "type": "string",
+        "enum": [
+          "Active",
+          "Resolved"
+        ],
+        "x-tsEnumNames": [
+          "Active",
+          "Resolved"
+        ]
+      },
+      "CommentPageLocation": {
+        "x-schema-name": "CommentPageLocation",
+        "description": "A comment on a page. The highlighted text is in `anchor`.",
+        "type": "object",
+        "required": [
+          "type",
+          "pageId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The type of location.",
+            "enum": [
+              "page"
+            ]
+          },
+          "pageId": {
+            "type": "string",
+            "description": "ID of the page the comment is on. This is the page section ID, which `listPages` returns when `includeSectionIds` is `true`.",
+            "example": "section-IjkLmnO"
+          }
+        }
+      },
+      "CommentRowLocation": {
+        "x-schema-name": "CommentRowLocation",
+        "description": "A comment on a row of a table.",
+        "type": "object",
+        "required": [
+          "type",
+          "tableId",
+          "rowId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The type of location.",
+            "enum": [
+              "row"
+            ]
+          },
+          "tableId": {
+            "type": "string",
+            "description": "ID of the table that holds the row.",
+            "example": "grid-AbCdEfGhIj"
+          },
+          "rowId": {
+            "type": "string",
+            "description": "ID of the row the comment is on.",
+            "example": "i-KlMnOpQrSt"
+          }
+        }
+      },
+      "CommentLocation": {
+        "x-schema-name": "CommentLocation",
+        "description": "Where a comment is attached.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "page": "#/components/schemas/CommentPageLocation",
+            "row": "#/components/schemas/CommentRowLocation"
+          }
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CommentPageLocation"
+          },
+          {
+            "$ref": "#/components/schemas/CommentRowLocation"
+          }
+        ]
+      },
+      "CommentReply": {
+        "x-schema-name": "CommentReply",
+        "description": "A reply in a comment, after the first message. `createdBy` is omitted when the author cannot be resolved.",
+        "type": "object",
+        "required": [
+          "text",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text of the reply, as markdown.",
+            "example": "Yes, Friday still holds."
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/PersonValue"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the reply was written. Null when unknown.",
+            "example": "2026-11-18T16:10:00.000Z"
+          }
+        }
+      },
+      "CommentListItem": {
+        "x-schema-name": "CommentListItem",
+        "description": "A comment in a list. Use the comment ID to read its text and replies. `createdBy` is the author of the first message, omitted when the author cannot be resolved.",
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "createdAt",
+          "updatedAt",
+          "participants",
+          "location",
+          "anchor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the comment. Pass it to `getComment`.",
+            "example": "r-AbCdEfGh"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CommentState"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the first message in the comment was written. Null when unknown.",
+            "example": "2026-11-18T15:04:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the last message in the comment was written. Null when unknown.",
+            "example": "2026-11-18T16:10:00.000Z"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/PersonValue"
+          },
+          "participants": {
+            "type": "array",
+            "description": "The distinct authors of the messages, in the order they first wrote.",
+            "items": {
+              "$ref": "#/components/schemas/PersonValue"
+            }
+          },
+          "location": {
+            "$ref": "#/components/schemas/CommentLocation"
+          },
+          "anchor": {
+            "type": "string",
+            "nullable": true,
+            "description": "The highlighted page text, as markdown. Null for a row comment or a comment that is not on a text selection.",
+            "example": "the launch date is Friday"
+          }
+        }
+      },
+      "Comment": {
+        "x-schema-name": "Comment",
+        "description": "A comment, with its first message, the surrounding page text, and its replies. `createdBy` is the author of the first message, omitted when the author cannot be resolved.",
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "createdAt",
+          "updatedAt",
+          "participants",
+          "location",
+          "anchor",
+          "text",
+          "surroundingContext",
+          "replies"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the comment. Pass it to `getComment`.",
+            "example": "r-AbCdEfGh"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CommentState"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the first message in the comment was written. Null when unknown.",
+            "example": "2026-11-18T15:04:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the last message in the comment was written. Null when unknown.",
+            "example": "2026-11-18T16:10:00.000Z"
+          },
+          "createdBy": {
+            "$ref": "#/components/schemas/PersonValue"
+          },
+          "participants": {
+            "type": "array",
+            "description": "The distinct authors of the messages, in the order they first wrote.",
+            "items": {
+              "$ref": "#/components/schemas/PersonValue"
+            }
+          },
+          "location": {
+            "$ref": "#/components/schemas/CommentLocation"
+          },
+          "anchor": {
+            "type": "string",
+            "nullable": true,
+            "description": "The highlighted page text, as markdown. Null for a row comment or a comment that is not on a text selection.",
+            "example": "the launch date is Friday"
+          },
+          "text": {
+            "type": "string",
+            "description": "The first message in the comment, as markdown.",
+            "example": "Can we ship this Friday?"
+          },
+          "surroundingContext": {
+            "type": "string",
+            "nullable": true,
+            "description": "A short excerpt of the page around the highlight. Null for a row comment, and when the excerpt would not be longer than the highlight.",
+            "example": "The team agreed the launch date is Friday, pending the review."
+          },
+          "replies": {
+            "type": "array",
+            "description": "Every message after the first, in the order they were written. Empty when the comment has one message.",
+            "items": {
+              "$ref": "#/components/schemas/CommentReply"
+            }
+          }
+        }
+      },
+      "CommentList": {
+        "x-schema-name": "CommentList",
+        "description": "List of comments.",
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentListItem"
+            }
+          },
+          "href": {
+            "type": "string",
+            "format": "url",
+            "description": "API link to these results",
+            "example": "https://docs.superhuman.com/apis/v1/docs/AbCDeFGH/comments?limit=20"
+          },
+          "nextPageToken": {
+            "$ref": "#/components/schemas/nextPageToken"
+          },
+          "nextPageLink": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/nextPageLink"
+              },
+              {
+                "type": "string",
+                "example": "https://docs.superhuman.com/apis/v1/docs/AbCDeFGH/comments?pageToken=eyJsaW1pd"
+              }
+            ]
+          }
+        }
+      },
       "PageContentDelete": {
         "x-schema-name": "PageContentDelete",
         "description": "Payload for deleting content from a page.",
@@ -10531,6 +10637,7 @@
           "h1",
           "h2",
           "h3",
+          "h4",
           "numberedList",
           "paragraph",
           "pullQuote"
@@ -10544,6 +10651,7 @@
           "H1",
           "H2",
           "H3",
+          "H4",
           "NumberedList",
           "Paragraph",
           "PullQuote"
@@ -13019,6 +13127,104 @@
           }
         }
       },
+      "Token": {
+        "x-schema-name": "Token",
+        "description": "Metadata for the API token used to authenticate the request.",
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "creationTimestamp",
+          "lastUsedTimestamp",
+          "expirationTimestamp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The token identifier."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "The token description."
+          },
+          "creationTimestamp": {
+            "type": "number",
+            "format": "double",
+            "description": "Unix timestamp in seconds, possibly fractional, when the token was created."
+          },
+          "lastUsedTimestamp": {
+            "type": "number",
+            "format": "double",
+            "description": "Unix timestamp in seconds, possibly fractional, when the token was last used."
+          },
+          "expirationTimestamp": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Unix timestamp in seconds, possibly fractional, when the token expires, or null for a token that does not expire."
+          }
+        }
+      },
+      "TokenRotation": {
+        "x-schema-name": "TokenRotation",
+        "description": "The rotated API token and its new secret.",
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "object",
+            "required": [
+              "id",
+              "description",
+              "creationTimestamp",
+              "lastUsedTimestamp",
+              "expirationTimestamp",
+              "secret"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "creationTimestamp": {
+                "type": "number",
+                "format": "double",
+                "description": "Unix timestamp in seconds, possibly fractional, when the token was created."
+              },
+              "lastUsedTimestamp": {
+                "type": "number",
+                "format": "double",
+                "description": "Unix timestamp in seconds, possibly fractional, when the token was last used."
+              },
+              "expirationTimestamp": {
+                "type": "number",
+                "format": "double",
+                "nullable": true,
+                "description": "Unix timestamp in seconds, possibly fractional, when the token expires, or null for a token that does not expire."
+              },
+              "secret": {
+                "type": "string",
+                "description": "The new token secret. It is only returned by this operation."
+              }
+            }
+          }
+        }
+      },
+      "TokenRevoke": {
+        "x-schema-name": "TokenRevoke",
+        "description": "The empty response returned after revoking an API token.",
+        "type": "object",
+        "additionalProperties": false
+      },
       "UserSummary": {
         "x-schema-name": "UserSummary",
         "description": "Summary about the user.",
@@ -14796,6 +15002,10 @@
             "description": "The parent workspace for the Pack.",
             "example": "ws-asdf"
           },
+          "nomosOrganizationId": {
+            "type": "string",
+            "description": "The NOMOS organization that owns the Pack."
+          },
           "categories": {
             "type": "array",
             "description": "Publishing categories associated with this Pack.",
@@ -14823,7 +15033,7 @@
           },
           "verifiedVersion": {
             "type": "string",
-            "description": "The latest released Pack version that has been verified (approved) for use. For agent Packs, this is the most recent release that passed review. For non-agent Packs or legacy releases, this is the most recent release.",
+            "description": "The latest released Pack version that passed review. Set only when a review that includes a version is approved. Omitted when the Pack has not been verified.",
             "example": "1.0.0"
           },
           "name": {
@@ -14874,6 +15084,16 @@
             "format": "url",
             "description": "A Privacy Policy URL for the Pack.",
             "maxLength": 512
+          },
+          "allowedAgentIds": {
+            "type": "array",
+            "nullable": true,
+            "description": "This list has the Pack IDs of agents that can use the connector. A null value means that the connector is public.",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
           },
           "overallRateLimit": {
             "$ref": "#/components/schemas/PackRateLimit"
@@ -14937,6 +15157,10 @@
             "description": "The parent workspace for the Pack.",
             "example": "ws-asdf"
           },
+          "nomosOrganizationId": {
+            "type": "string",
+            "description": "The NOMOS organization that owns the Pack."
+          },
           "categories": {
             "type": "array",
             "description": "Publishing categories associated with this Pack.",
@@ -14964,7 +15188,7 @@
           },
           "verifiedVersion": {
             "type": "string",
-            "description": "The latest released Pack version that has been verified (approved) for use. For agent Packs, this is the most recent release that passed review. For non-agent Packs or legacy releases, this is the most recent release.",
+            "description": "The latest released Pack version that passed review. Set only when a review that includes a version is approved. Omitted when the Pack has not been verified.",
             "example": "1.0.0"
           },
           "name": {
@@ -15376,6 +15600,92 @@
             "items": {
               "$ref": "#/components/schemas/UserSummary"
             }
+          },
+          "organizationSharingSettings": {
+            "$ref": "#/components/schemas/PackOrganizationSharingSettings"
+          }
+        }
+      },
+      "PackOrganizationSharingSettings": {
+        "x-schema-name": "PackOrganizationSharingSettings",
+        "description": "Sharing policies of the Pack's owning organization.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sharingPolicy",
+          "formSharingPolicy",
+          "canContactCodaSupport"
+        ],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "sharingPolicy": {
+            "type": "string",
+            "enum": [
+              "UNRESTRICTED",
+              "NO_PUBLIC_ACCESS",
+              "NO_PUBLIC_ACCESS_AND_BLOCKLIST",
+              "REG_DOMAINS_AND_ALLOWLIST_ONLY",
+              "REGISTERED_DOMAINS_ONLY"
+            ]
+          },
+          "formSharingPolicy": {
+            "type": "string",
+            "enum": [
+              "UNRESTRICTED",
+              "NO_PUBLIC_ACCESS",
+              "NO_PUBLIC_ACCESS_AND_BLOCKLIST",
+              "REG_DOMAINS_AND_ALLOWLIST_ONLY",
+              "REGISTERED_DOMAINS_ONLY"
+            ]
+          },
+          "canContactCodaSupport": {
+            "type": "string",
+            "enum": [
+              "ON",
+              "OFF",
+              "CUSTOM"
+            ]
+          },
+          "allowedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "registeredDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockSharingWithCodaSupport": {
+            "type": "boolean"
+          },
+          "disableDocExports": {
+            "type": "boolean"
+          },
+          "disablePublishing": {
+            "type": "boolean"
+          },
+          "enableGoogleGroups": {
+            "type": "boolean"
+          },
+          "customContactSupportText": {
+            "type": "string"
+          },
+          "disableDomainWideSharing": {
+            "type": "boolean"
           }
         }
       },
@@ -16543,6 +16853,13 @@
             "type": "boolean",
             "description": "Denotes if the Pack is certified by Superhuman to be optimized for agent usage."
           },
+          "packEntrypoints": {
+            "type": "array",
+            "description": "Pack entrypoints where this Pack is available",
+            "items": {
+              "$ref": "#/components/schemas/PackEntrypoint"
+            }
+          },
           "minimumFeatureSet": {
             "$ref": "#/components/schemas/FeatureSet"
           },
@@ -16551,7 +16868,7 @@
           },
           "externalMetadataUrl": {
             "type": "string",
-            "description": "The URL where complete metadata about the contents of the Pack version can be downloaded.",
+            "description": "The URL where complete metadata about the contents of the Pack version can be downloaded. Where Pack manifests require authorization, this is a signed link that expires after three hours. Request this resource again to get a new link.",
             "example": "https://codahosted.io/packs/12345/1.2.3/metadata/0c892064aa5cb.json"
           },
           "standardPackPlan": {
@@ -16711,6 +17028,13 @@
             "type": "boolean",
             "description": "Denotes if the Pack is certified by Superhuman to be optimized for agent usage."
           },
+          "packEntrypoints": {
+            "type": "array",
+            "description": "Pack entrypoints where this Pack is available",
+            "items": {
+              "$ref": "#/components/schemas/PackEntrypoint"
+            }
+          },
           "minimumFeatureSet": {
             "$ref": "#/components/schemas/FeatureSet"
           },
@@ -16719,7 +17043,7 @@
           },
           "externalMetadataUrl": {
             "type": "string",
-            "description": "The URL where complete metadata about the contents of the Pack version can be downloaded.",
+            "description": "The URL where complete metadata about the contents of the Pack version can be downloaded. Where Pack manifests require authorization, this is a signed link that expires after three hours. Request this resource again to get a new link.",
             "example": "https://codahosted.io/packs/12345/1.2.3/metadata/0c892064aa5cb.json"
           },
           "standardPackPlan": {
@@ -16738,6 +17062,11 @@
           },
           "packCategoryType": {
             "$ref": "#/components/schemas/PackCategoryType"
+          },
+          "verifiedVersion": {
+            "type": "string",
+            "description": "The latest released Pack version that passed review. Set only when a review that includes a version is approved. Omitted when the Pack has not been verified.",
+            "example": "1.0.0"
           },
           "discoverability": {
             "$ref": "#/components/schemas/PackDiscoverability"
@@ -17016,6 +17345,18 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "allowedAgentIds": {
+            "type": "array",
+            "nullable": true,
+            "uniqueItems": true,
+            "maxItems": 100,
+            "description": "The agent Pack IDs in this list can use the connector. A null value makes the connector public. An empty list allows no agents.",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
           "workspaceId": {
             "type": "string",
             "description": "The parent workspace for the Pack. If unspecified, the user's default workspace will be used.",
@@ -18321,6 +18662,9 @@
           },
           {
             "$ref": "#/components/schemas/PackMcpLog"
+          },
+          {
+            "$ref": "#/components/schemas/PackAssistTriggerEvalLog"
           }
         ],
         "discriminator": {
@@ -18334,7 +18678,8 @@
             "ingestionLifecycle": "#/components/schemas/PackIngestionLifecycleLog",
             "ingestionDebug": "#/components/schemas/PackIngestionDebugLog",
             "agentRuntime": "#/components/schemas/PackAgentRuntimeLog",
-            "mcp": "#/components/schemas/PackMcpLog"
+            "mcp": "#/components/schemas/PackMcpLog",
+            "assistTriggerEval": "#/components/schemas/PackAssistTriggerEvalLog"
           }
         }
       },
@@ -18714,6 +19059,28 @@
           }
         }
       },
+      "PackAssistTriggerEvalLog": {
+        "x-schema-name": "PackAssistTriggerEvalLog",
+        "description": "Pack log for an Assist trigger evaluation (pass or fail).",
+        "type": "object",
+        "required": [
+          "type",
+          "context"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "assistTriggerEval"
+            ],
+            "x-tsType": "PackLogType.AssistTriggerEval"
+          },
+          "context": {
+            "$ref": "#/components/schemas/PackLogContext"
+          }
+        }
+      },
       "PackFetcherLog": {
         "x-schema-name": "PackFetcherLog",
         "description": "System logs of Pack calls to context.fetcher.",
@@ -18956,7 +19323,8 @@
           "ingestionLifecycle",
           "ingestionDebug",
           "agentRuntime",
-          "mcp"
+          "mcp",
+          "assistTriggerEval"
         ],
         "x-tsEnumNames": [
           "Custom",
@@ -18967,7 +19335,8 @@
           "IngestionLifecycle",
           "IngestionDebug",
           "AgentRuntime",
-          "Mcp"
+          "Mcp",
+          "AssistTriggerEval"
         ]
       },
       "LogLevel": {
@@ -19343,6 +19712,18 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "allowedAgentIds": {
+            "type": "array",
+            "nullable": true,
+            "uniqueItems": true,
+            "maxItems": 100,
+            "description": "Use this list to replace the agent Pack IDs that can use the connector. Omit this field to keep the current value.",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
           "overallRateLimit": {
             "x-schema-name": "PackRateLimit",
             "description": "Rate limit in Pack settings.",
@@ -20677,11 +21058,12 @@
       },
       "pageToken": {
         "name": "pageToken",
-        "description": "An opaque token used to fetch the next page of results.",
+        "description": "An opaque token used to fetch the next page of results. An empty value fetches the first page.",
         "in": "query",
         "example": "eyJsaW1pd",
         "schema": {
-          "type": "string"
+          "type": "string",
+          "x-allow-empty": true
         }
       },
       "contentFormat": {
@@ -21268,6 +21650,53 @@
         "schema": {
           "type": "string",
           "format": "uuid"
+        }
+      },
+      "packLogLimit": {
+        "name": "limit",
+        "description": "Maximum number of results to return in this query.",
+        "in": "query",
+        "example": 10,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 25,
+          "maximum": 100
+        }
+      },
+      "packLogBeforeTimestamp": {
+        "name": "beforeTimestamp",
+        "description": "Only return logs before the given time (non-inclusive).\n",
+        "in": "query",
+        "required": false,
+        "example": "2018-04-11T00:18:57.946Z",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "packLogAfterTimestamp": {
+        "name": "afterTimestamp",
+        "description": "Only return logs after the given time (non-inclusive).\n",
+        "in": "query",
+        "required": false,
+        "example": "2018-04-11T00:18:57.946Z",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "packLogOrder": {
+        "name": "order",
+        "description": "Specifies if the logs will be returned in time desc or asc. Default is desc.\n",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ]
         }
       }
     },
